@@ -250,9 +250,9 @@ export function stepVorakAnimation(
         const k = smooth((p - 0.34) / 0.14);
         pose.pelvisY = lerpNum(2.52, 2.02, k);
         pose.torsoRx = lerpNum(-0.26, 0.46, k);
-        pose.centerY = lerpNum(2.1, 0.72, k);
+        pose.centerY = lerpNum(2.1, 0.52, k);
         pose.centerZ = lerpNum(0.72, 1.26, k);
-        pose.centerRx = lerpNum(-0.52, 1.54, k);
+        pose.centerRx = lerpNum(-0.52, 1.72, k);
         pose.lThighRx = lerpNum(-0.06, -0.42, k);
         pose.lShinRx = lerpNum(0.12, 0.74, k);
         pose.rThighRx = lerpNum(0.06, -0.24, k);
@@ -262,9 +262,9 @@ export function stepVorakAnimation(
         // Planted dead-center ground-impact hold
         pose.pelvisY = 2.02;
         pose.torsoRx = 0.46;
-        pose.centerY = 0.72;
+        pose.centerY = 0.52;
         pose.centerZ = 1.26;
-        pose.centerRx = 1.54;
+        pose.centerRx = 1.72;
         pose.lThighRx = -0.42;
         pose.lShinRx = 0.74;
         pose.rThighRx = -0.24;
@@ -282,9 +282,9 @@ export function stepVorakAnimation(
         const k = smooth((p - 0.7) / 0.3);
         pose.pelvisY = lerpNum(2.02, 2.42, k);
         pose.torsoRx = lerpNum(0.46, 0.04, k);
-        pose.centerY = lerpNum(0.72, 1.32, k);
+        pose.centerY = lerpNum(0.52, 1.32, k);
         pose.centerZ = lerpNum(1.26, 0.95, k);
-        pose.centerRx = lerpNum(1.54, 0.35, k);
+        pose.centerRx = lerpNum(1.72, 0.35, k);
         pose.lThighRx = lerpNum(-0.42, -0.06, k);
         pose.lShinRx = lerpNum(0.74, 0.12, k);
         pose.rThighRx = lerpNum(-0.24, 0.06, k);
@@ -316,9 +316,9 @@ export function stepVorakAnimation(
         const k = smooth((p - 0.46) / 0.12);
         pose.pelvisY = lerpNum(2.62, 1.94, k);
         pose.torsoRx = lerpNum(-0.34, 0.52, k);
-        pose.centerY = lerpNum(2.28, 0.68, k);
+        pose.centerY = lerpNum(2.28, 0.48, k);
         pose.centerZ = lerpNum(0.56, 1.28, k);
-        pose.centerRx = lerpNum(-0.78, 1.52, k);
+        pose.centerRx = lerpNum(-0.78, 1.68, k);
         pose.lThighRx = -0.5 * k;
         pose.lShinRx = 0.86 * k;
         pose.rThighRx = -0.34 * k;
@@ -328,9 +328,9 @@ export function stepVorakAnimation(
         // Grounded slam hold while shockwave erupts across the floor
         pose.pelvisY = 1.94;
         pose.torsoRx = 0.52;
-        pose.centerY = 0.68;
+        pose.centerY = 0.48;
         pose.centerZ = 1.28;
-        pose.centerRx = 1.52;
+        pose.centerRx = 1.68;
         pose.lThighRx = -0.5;
         pose.lShinRx = 0.86;
         pose.rThighRx = -0.34;
@@ -348,9 +348,9 @@ export function stepVorakAnimation(
         const k = smooth((p - 0.78) / 0.22);
         pose.pelvisY = lerpNum(1.94, 2.42, k);
         pose.torsoRx = lerpNum(0.52, 0.04, k);
-        pose.centerY = lerpNum(0.68, 1.32, k);
+        pose.centerY = lerpNum(0.48, 1.32, k);
         pose.centerZ = lerpNum(1.28, 0.95, k);
-        pose.centerRx = lerpNum(1.52, 0.35, k);
+        pose.centerRx = lerpNum(1.68, 0.35, k);
         pose.lThighRx = lerpNum(-0.5, -0.06, k);
         pose.lShinRx = lerpNum(0.86, 0.12, k);
         pose.rThighRx = lerpNum(-0.34, 0.06, k);
