@@ -126,9 +126,9 @@ describe("VORAK animation state rules", () => {
   it("strikes the ground with the hammer face during Hammer Strike and Ground Slam", () => {
     const strikeMinY = measureMinHammerGroundY("basicAttack", 1.25);
     const slamMinY = measureMinHammerGroundY("groundSlam", 1.85);
-    expect(strikeMinY).toBeLessThanOrEqual(0.25);
+    expect(strikeMinY).toBeLessThanOrEqual(0.15);
     expect(strikeMinY).toBeGreaterThanOrEqual(-0.35);
-    expect(slamMinY).toBeLessThanOrEqual(0.25);
+    expect(slamMinY).toBeLessThanOrEqual(0.15);
     expect(slamMinY).toBeGreaterThanOrEqual(-0.35);
   });
 });
