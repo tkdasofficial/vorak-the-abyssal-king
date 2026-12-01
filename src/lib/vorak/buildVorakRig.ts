@@ -27,6 +27,7 @@ export interface VorakRig {
   warhammer: THREE.Group;
   rightGripAnchor: THREE.Object3D;
   leftGripAnchor: THREE.Object3D;
+  pommelAnchor: THREE.Object3D;
   strikeFaceAnchor: THREE.Object3D;
   leftThigh: THREE.Group;
   leftShin: THREE.Group;
@@ -265,13 +266,14 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
 
   // Central body-axis weapon pivot for symmetrical two-handed attacks (X = 0 flow)
   const centerWeaponPivot = new THREE.Group();
-  centerWeaponPivot.position.set(0, 1.32, 0.85);
+  centerWeaponPivot.position.set(0, 1.28, 1.28);
   torso.add(centerWeaponPivot);
 
   const warhammer = buildWarhammer(mats);
   weaponMount.add(warhammer);
   const rightGripAnchor = warhammer.getObjectByName("rightGripAnchor") ?? warhammer;
   const leftGripAnchor = warhammer.getObjectByName("leftGripAnchor") ?? warhammer;
+  const pommelAnchor = warhammer.getObjectByName("pommelAnchor") ?? warhammer;
   const strikeFaceAnchor = warhammer.getObjectByName("strikeFaceAnchor") ?? warhammer;
 
   const hammerLight = new THREE.PointLight(0xff1a28, 1.6, 5.0, 2.0);
@@ -302,6 +304,7 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
     warhammer,
     rightGripAnchor,
     leftGripAnchor,
+    pommelAnchor,
     strikeFaceAnchor,
     leftThigh: leftLeg.thigh,
     leftShin: leftLeg.shin,

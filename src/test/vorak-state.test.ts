@@ -177,4 +177,57 @@ describe("VORAK animation state rules", () => {
     expect(activeMinY).toBeGreaterThan(1.8);
     expect(activeMaxY).toBeLessThan(3.8);
   });
+
+  it("never crosses the warhammer or hands through Vorak's torso or head in any alive animation", () => {
+    const mats = makeMockMaterials();
+    const vfx: VorakVfx = {
+      group: new THREE.Group(),
+      spawnShockwave: () => {},
+      spawnImpactBurst: () => {},
+      update: () => {},
+      dispose: () => {},
+    };
+    const v = new THREE.Vector3();
+    const dt = 1 / 60;
+
+    for (const meta of VORAK_ANIMATIONS) {
+      if (meta.id === "death") continue;
+      const rig = buildVorakRig(mats);
+      const rt = createAnimationRuntime(meta.id);
+      const headCenter = new THREE.Object3D();
+      headCenter.position.set(0, 2.55, 0);
+      rig.warhammer.add(headCenter);
+      const lPalm = new THREE.Object3D();
+      lPalm.position.set(0, -0.34, 0);
+      rig.leftHand.add(lPalm);
+      const rPalm = new THREE.Object3D();
+      rPalm.position.set(0, -0.34, 0);
+      rig.rightHand.add(rPalm);
+
+      const checkpoints = [
+        rig.pommelAnchor,
+        rig.leftGripAnchor,
+        rig.rightGripAnchor,
+        headCenter,
+        lPalm,
+        rPalm,
+      ];
+
+      let overlaps = 0;
+      for (let t = 0; t < meta.duration; t += dt) {
+        stepVorakAnimation(rig, mats, vfx, rt, dt, () => {});
+        rig.root.updateMatrixWorld(true);
+        for (const obj of checkpoints) {
+          obj.getWorldPosition(v);
+          rig.torso.worldToLocal(v);
+          const inTorso =
+            Math.abs(v.x) < 1.06 && v.y > -0.08 && v.y < 1.76 && v.z > -0.92 && v.z < 0.74;
+          const inHead =
+            Math.abs(v.x) < 0.58 && v.y >= 1.76 && v.y < 2.82 && v.z > -0.52 && v.z < 0.58;
+          if (inTorso || inHead) overlaps++;
+        }
+      }
+      expect(overlaps, `${meta.id} had body/weapon overlaps`).toBe(0);
+    }
+  });
 });

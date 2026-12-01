@@ -82,29 +82,34 @@ export function buildWarhammer(mats: VorakMaterials): THREE.Group {
   const hammer = new THREE.Group();
 
   // Thick handle with dark metallic grip (origin at grip center y = 0)
-  addBox(hammer, 0.16, 3.8, 0.16, mats.charcoal, 0, 0.75, 0);
+  addBox(hammer, 0.16, 3.65, 0.16, mats.charcoal, 0, 0.82, 0);
   // Grip rings & reinforcement bands
-  addBox(hammer, 0.22, 0.55, 0.22, mats.gunmetal, 0, -0.15, 0);
+  addBox(hammer, 0.22, 0.55, 0.22, mats.gunmetal, 0, -0.12, 0);
   addBox(hammer, 0.22, 0.45, 0.22, mats.gunmetal, 0, 0.85, 0);
   addBox(hammer, 0.26, 0.26, 0.26, mats.metallicGrey, 0, 1.95, 0);
-  // Pommel cap and spike
-  addBox(hammer, 0.28, 0.22, 0.28, mats.metallicGrey, 0, -1.16, 0);
-  addBox(hammer, 0.14, 0.26, 0.14, mats.agedSilver, 0, -1.36, 0);
+  // Compact pommel cap and spike right below the lower hand grip
+  addBox(hammer, 0.28, 0.2, 0.28, mats.metallicGrey, 0, -1.02, 0);
+  addBox(hammer, 0.14, 0.2, 0.14, mats.agedSilver, 0, -1.16, 0);
 
   // Red energy lines running along the shaft
-  addBox(hammer, 0.04, 2.5, 0.18, mats.crimsonVein, 0, 0.75, 0);
-  addBox(hammer, 0.18, 2.5, 0.04, mats.crimsonVein, 0, 0.75, 0);
+  addBox(hammer, 0.04, 2.4, 0.18, mats.crimsonVein, 0, 0.82, 0);
+  addBox(hammer, 0.18, 2.4, 0.04, mats.crimsonVein, 0, 0.82, 0);
 
   // Two-handed grip anchors along the shaft (right hand upper, left hand lower)
   const rightGripAnchor = new THREE.Object3D();
   rightGripAnchor.name = "rightGripAnchor";
-  rightGripAnchor.position.set(0, 0.24, 0);
+  rightGripAnchor.position.set(0, 0.08, 0);
   hammer.add(rightGripAnchor);
 
   const leftGripAnchor = new THREE.Object3D();
   leftGripAnchor.name = "leftGripAnchor";
-  leftGripAnchor.position.set(0, -0.64, 0);
+  leftGripAnchor.position.set(0, -0.74, 0);
   hammer.add(leftGripAnchor);
+
+  const pommelAnchor = new THREE.Object3D();
+  pommelAnchor.name = "pommelAnchor";
+  pommelAnchor.position.set(0, -1.16, 0);
+  hammer.add(pommelAnchor);
 
   // Oversized rectangular hammerhead (y = 2.55)
   // Rotated 90° around the shaft (Y) so the heavy iron striking faces align with the swing plane
