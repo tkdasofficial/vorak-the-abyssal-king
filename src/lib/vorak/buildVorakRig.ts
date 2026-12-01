@@ -24,6 +24,7 @@ export interface VorakRig {
   rightHand: THREE.Group;
   weaponMount: THREE.Group;
   warhammer: THREE.Group;
+  leftGripAnchor: THREE.Object3D;
   leftThigh: THREE.Group;
   leftShin: THREE.Group;
   leftFoot: THREE.Group;
@@ -259,6 +260,7 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
 
   const warhammer = buildWarhammer(mats);
   weaponMount.add(warhammer);
+  const leftGripAnchor = warhammer.getObjectByName("leftGripAnchor") ?? warhammer;
 
   const hammerLight = new THREE.PointLight(0xff1a28, 1.6, 5.0, 2.0);
   hammerLight.position.set(0, 2.55, 0.72);
@@ -285,6 +287,7 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
     rightHand: rightArm.hand,
     weaponMount,
     warhammer,
+    leftGripAnchor,
     leftThigh: leftLeg.thigh,
     leftShin: leftLeg.shin,
     leftFoot: leftLeg.foot,

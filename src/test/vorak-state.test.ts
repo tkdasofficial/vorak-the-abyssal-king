@@ -1,4 +1,6 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { solveLeftArmTwoHandIK } from "@/lib/vorak/twoHandIk";
 import {
   completeVorakAnimation,
   INITIAL_VORAK_STATE,
@@ -51,5 +53,28 @@ describe("VORAK animation state rules", () => {
     const revived = resetVorak();
     expect(revived.isDead).toBe(false);
     expect(revived.animation).toBe("awakening");
+  });
+
+  it("locks left hand onto the warhammer lower grip during two-handed attacks", () => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(-1.24, 1.5, 0);
+    const upperArm = new THREE.Group();
+    upperArm.position.set(-0.14, -0.1, 0);
+    const forearm = new THREE.Group();
+    forearm.position.set(0, -0.9, 0);
+    const palmGrip = new THREE.Object3D();
+    palmGrip.position.set(0, -1.34, 0);
+
+    shoulder.add(upperArm);
+    upperArm.add(forearm);
+    forearm.add(palmGrip);
+
+    const target = new THREE.Vector3(-0.35, 1.85, 1.15);
+    solveLeftArmTwoHandIK(shoulder, upperArm, forearm, target, 1.0);
+    shoulder.updateMatrixWorld(true);
+
+    const actual = new THREE.Vector3();
+    palmGrip.getWorldPosition(actual);
+    expect(actual.distanceTo(target)).toBeLessThan(0.05);
   });
 });
