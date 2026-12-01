@@ -140,4 +140,41 @@ describe("VORAK animation state rules", () => {
     expect(slam.minY).toBeLessThanOrEqual(0.15);
     expect(slam.minY).toBeGreaterThanOrEqual(-0.3);
   });
+
+  it("sweeps the warhammer in a wide level horizontal arc across both sides of the body", () => {
+    const mats = makeMockMaterials();
+    const rig = buildVorakRig(mats);
+    const vfx: VorakVfx = {
+      group: new THREE.Group(),
+      spawnShockwave: () => {},
+      spawnImpactBurst: () => {},
+      update: () => {},
+      dispose: () => {},
+    };
+    const rt = createAnimationRuntime("horizontalSweep");
+    const headPos = new THREE.Vector3();
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let activeMinY = Infinity;
+    let activeMaxY = -Infinity;
+    const dt = 1 / 60;
+    for (let t = 0; t < 1.45; t += dt) {
+      stepVorakAnimation(rig, mats, vfx, rt, dt, () => {});
+      rig.root.updateMatrixWorld(true);
+      rig.strikeFaceAnchor.getWorldPosition(headPos);
+      const p = t / 1.45;
+      if (p >= 0.3 && p <= 0.7) {
+        minX = Math.min(minX, headPos.x);
+        maxX = Math.max(maxX, headPos.x);
+        activeMinY = Math.min(activeMinY, headPos.y);
+        activeMaxY = Math.max(activeMaxY, headPos.y);
+      }
+    }
+    // Wide horizontal cleave from right (+X) across center to left (-X)
+    expect(maxX).toBeGreaterThan(2.0);
+    expect(minX).toBeLessThan(-2.0);
+    // Stays level around mid-body height during the active cleave
+    expect(activeMinY).toBeGreaterThan(1.8);
+    expect(activeMaxY).toBeLessThan(3.8);
+  });
 });

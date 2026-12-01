@@ -360,35 +360,105 @@ export function stepVorakAnimation(
     }
 
     case "horizontalSweep": {
-      // Symmetrical central-pivot wide horizontal cleave (right -> center -> left)
+      // Full-body two-handed horizontal cleave: coil right (+X) -> explosive level sweep across front -> follow-through left (-X)
       pose.useCenterWeapon = p < 0.92;
-      pose.centerY = 1.05;
-      pose.centerZ = 1.18;
-      pose.centerRx = 1.48;
-      pose.centerSpinY = Math.PI / 2;
-      if (p < 0.32) {
-        const k = smooth(p / 0.32);
-        pose.pelvisY = lerpNum(2.42, 2.28, k);
-        pose.torsoRy = lerpNum(0, -0.88, k);
-        pose.torsoRx = lerpNum(0.04, 0.16, k);
-        pose.centerRz = lerpNum(0, -0.95, k);
-        pose.coreIntensity = 3.8 * phaseBoost;
-      } else if (p < 0.62) {
-        const k = smooth((p - 0.32) / 0.3);
-        pose.pelvisY = 2.28;
-        pose.torsoRy = lerpNum(-0.88, 0.92, k);
-        pose.torsoRx = 0.22;
-        pose.centerRz = lerpNum(-0.95, 1.05, k);
-        pose.coreIntensity = 4.5 * phaseBoost;
-        if (p > 0.46) {
-          fireOnce(rt, "sweep_arc", () => vfx.spawnImpactBurst(0, 1.8, 2.5, 14, 0xe61c2c, 3.2));
-        }
+      if (p < 0.34) {
+        // Wind-up: drop weight, coil hips & torso right (+X), level warhammer back on right side
+        const k = smooth(p / 0.34);
+        pose.pelvisY = lerpNum(2.42, 2.18, k);
+        pose.pelvisZ = lerpNum(0, -0.1, k);
+        pose.pelvisRy = lerpNum(0, 0.3, k);
+        pose.torsoRy = lerpNum(0, 0.64, k);
+        pose.torsoRx = lerpNum(0.04, 0.14, k);
+        pose.headRy = lerpNum(0, -0.38, k);
+        pose.centerX = lerpNum(0, 0.18, k);
+        pose.centerY = lerpNum(1.25, 1.06, k);
+        pose.centerZ = lerpNum(1.0, 1.2, k);
+        pose.centerRx = lerpNum(0.45, 1.44, k);
+        pose.centerRz = lerpNum(0, -0.68, k);
+        pose.centerSpinY = lerpNum(0, -Math.PI / 2, k);
+        pose.lThighRx = lerpNum(-0.06, -0.26, k);
+        pose.lShinRx = lerpNum(0.12, 0.48, k);
+        pose.rThighRx = lerpNum(0.06, 0.2, k);
+        pose.rShinRx = lerpNum(0.08, 0.32, k);
+        pose.coreIntensity = lerpNum(2.2, 4.0, k) * phaseBoost;
+      } else if (p < 0.58) {
+        // Active cleave: hips, torso, and weapon pivot whip together from +X through front (+Z) to -X
+        const raw = (p - 0.34) / 0.24;
+        const k = smooth(raw);
+        pose.pelvisY = lerpNum(2.18, 2.12, k);
+        pose.pelvisZ = lerpNum(-0.1, 0.24, k);
+        pose.pelvisRy = lerpNum(0.3, -0.3, k);
+        pose.torsoRy = lerpNum(0.64, -0.64, k);
+        pose.torsoRx = lerpNum(0.14, 0.26, k);
+        pose.headRy = lerpNum(-0.38, 0.48, k);
+        pose.centerX = lerpNum(0.18, -0.14, k);
+        pose.centerY = lerpNum(1.06, 0.98, k);
+        pose.centerZ = 1.24;
+        pose.centerRx = lerpNum(1.44, 1.54, Math.sin(k * Math.PI));
+        pose.centerRz = lerpNum(-0.68, 0.68, k);
+        pose.centerSpinY = -Math.PI / 2;
+        pose.lThighRx = lerpNum(-0.26, -0.4, k);
+        pose.lShinRx = lerpNum(0.48, 0.72, k);
+        pose.rThighRx = lerpNum(0.2, 0.26, k);
+        pose.rShinRx = lerpNum(0.32, 0.36, k);
+        pose.coreIntensity = 4.9 * phaseBoost;
+        const spawnSweepSpark = (key: string, count: number) => {
+          fireOnce(rt, key, () => {
+            rig.root.updateMatrixWorld(true);
+            rig.strikeFaceAnchor.getWorldPosition(_strikeWorldPos);
+            vfx.spawnImpactBurst(
+              _strikeWorldPos.x,
+              _strikeWorldPos.y,
+              _strikeWorldPos.z,
+              count,
+              0xe61c2c,
+              3.0,
+            );
+          });
+        };
+        if (p > 0.41) spawnSweepSpark("sweep_arc_1", 8);
+        if (p > 0.47) spawnSweepSpark("sweep_arc_2", 14);
+        if (p > 0.53) spawnSweepSpark("sweep_arc_3", 10);
+      } else if (p < 0.72) {
+        // Heavy momentum follow-through hold on left (-X) side
+        const k = smooth((p - 0.58) / 0.14);
+        pose.pelvisY = 2.12;
+        pose.pelvisZ = 0.24;
+        pose.pelvisRy = lerpNum(-0.3, -0.34, k);
+        pose.torsoRy = lerpNum(-0.64, -0.68, k);
+        pose.torsoRx = 0.26;
+        pose.headRy = 0.52;
+        pose.centerX = -0.14;
+        pose.centerY = 0.98;
+        pose.centerZ = 1.24;
+        pose.centerRx = 1.46;
+        pose.centerRz = lerpNum(0.68, 0.74, k);
+        pose.centerSpinY = -Math.PI / 2;
+        pose.lThighRx = -0.4;
+        pose.lShinRx = 0.72;
+        pose.rThighRx = 0.26;
+        pose.rShinRx = 0.36;
+        pose.coreIntensity = 4.2 * phaseBoost;
       } else {
-        const k = smooth((p - 0.62) / 0.38);
-        pose.pelvisY = lerpNum(2.28, 2.42, k);
-        pose.torsoRy = lerpNum(0.92, 0, k);
-        pose.torsoRx = lerpNum(0.22, 0.04, k);
-        pose.centerRz = lerpNum(1.05, 0, k);
+        // Smooth recovery back to idle stance
+        const k = smooth((p - 0.72) / 0.28);
+        pose.pelvisY = lerpNum(2.12, 2.42, k);
+        pose.pelvisZ = lerpNum(0.24, 0, k);
+        pose.pelvisRy = lerpNum(-0.34, 0, k);
+        pose.torsoRy = lerpNum(-0.68, 0, k);
+        pose.torsoRx = lerpNum(0.26, 0.04, k);
+        pose.headRy = lerpNum(0.52, 0, k);
+        pose.centerX = lerpNum(-0.14, 0, k);
+        pose.centerY = lerpNum(0.98, 1.32, k);
+        pose.centerZ = lerpNum(1.24, 0.95, k);
+        pose.centerRx = lerpNum(1.46, 0.35, k);
+        pose.centerRz = lerpNum(0.74, 0, k);
+        pose.centerSpinY = lerpNum(-Math.PI / 2, 0, k);
+        pose.lThighRx = lerpNum(-0.4, -0.06, k);
+        pose.lShinRx = lerpNum(0.72, 0.12, k);
+        pose.rThighRx = lerpNum(0.26, 0.06, k);
+        pose.rShinRx = lerpNum(0.36, 0.08, k);
       }
       break;
     }
