@@ -9,7 +9,7 @@ import {
   VORAK_ANIMATIONS,
   type CameraViewMode,
   type VorakAnimationId,
-} from "@/lib/vorak/types";
+} from "@vorak/types";
 
 const VorakViewport = lazy(() => import("@/components/VorakViewport"));
 

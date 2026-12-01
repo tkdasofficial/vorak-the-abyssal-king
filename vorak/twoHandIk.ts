@@ -14,13 +14,8 @@ const _ikQuat = new THREE.Quaternion();
 const _fkQuat = new THREE.Quaternion();
 
 /**
- * Symmetric analytic 2-bone IK for Vorak's left (-1) or right (+1) arm so both hands
- * lock directly onto the Abyssal Warhammer shaft grips during two-handed central attacks.
- *
- * Rest pose conventions:
- * - upperArm points along -Y (length L1 = 0.90)
- * - forearm points along -Y (length L2 = 1.34 to palm grip)
- * - negative forearm.rotation.x bends the forearm forward (+Z in upperArm space)
+ * Zero-allocation symmetric analytic 2-bone IK for Vorak's left (-1) or right (+1) arm.
+ * Locks both clawed hands onto the Abyssal Warhammer shaft grips during two-handed attacks.
  */
 export function solveArmToGripIK(
   side: -1 | 1,
@@ -49,15 +44,12 @@ export function solveArmToGripIK(
 
   _dir.copy(_targetLocal).divideScalar(rawDist);
 
-  // Law of cosines for shoulder angle (alpha) and interior elbow angle (beta)
   const cosAlpha = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
   const cosBeta = Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)));
   const alpha = Math.acos(cosAlpha);
-  const bendAngle = Math.PI - Math.acos(cosBeta); // 0 = straight, >0 = bent
+  const bendAngle = Math.PI - Math.acos(cosBeta);
 
-  // Pole vector biases each elbow outward (left = -X, right = +X) and slightly back/down
   _pole.set(side * 0.92, -0.25, -0.32).normalize();
-  // Project pole perpendicular to target direction
   _elbowDir.copy(_pole).addScaledVector(_dir, -_pole.dot(_dir));
   if (_elbowDir.lengthSq() < 1e-4) {
     _elbowDir.set(side, 0, 0);
@@ -65,17 +57,12 @@ export function solveArmToGripIK(
     _elbowDir.normalize();
   }
 
-  // Upper-arm direction from shoulder to elbow
   _upperDir
     .copy(_dir)
     .multiplyScalar(Math.cos(alpha))
     .addScaledVector(_elbowDir, Math.sin(alpha))
     .normalize();
 
-  // Build upperArm orthonormal basis where:
-  // -Y = upperDir (arm bone direction)
-  // +Z = direction forearm bends toward (opposite of elbowDir, orthogonalized to -Y)
-  // +X = Y cross Z (hinge axis so negative rotation.x bends forearm toward +Z)
   _yAxis.copy(_upperDir).negate();
   _zAxis.copy(_dir).addScaledVector(_upperDir, -_dir.dot(_upperDir));
   if (_zAxis.lengthSq() < 1e-4) {
@@ -86,7 +73,6 @@ export function solveArmToGripIK(
   _xAxis.crossVectors(_yAxis, _zAxis).normalize();
   _zAxis.crossVectors(_xAxis, _yAxis).normalize();
 
-  // Ensure _bendAxis sanity (unused variable avoided)
   _bendAxis.copy(_xAxis);
   _rotMat.makeBasis(_bendAxis, _yAxis, _zAxis);
   _ikQuat.setFromRotationMatrix(_rotMat);

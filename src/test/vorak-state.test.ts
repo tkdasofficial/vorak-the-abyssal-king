@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { createAnimationRuntime, stepVorakAnimation } from "@/lib/vorak/animateVorak";
-import { buildVorakRig } from "@/lib/vorak/buildVorakRig";
-import type { VorakMaterials } from "@/lib/vorak/materials";
-import { solveLeftArmTwoHandIK } from "@/lib/vorak/twoHandIk";
-import type { VorakVfx } from "@/lib/vorak/vfx";
+import { createAnimationRuntime, stepVorakAnimation } from "@vorak/animateVorak";
+import { buildVorakRig } from "@vorak/buildVorakRig";
+import type { VorakMaterials } from "@vorak/materials";
+import { solveLeftArmTwoHandIK } from "@vorak/twoHandIk";
+import type { VorakVfx } from "@vorak/vfx";
 import {
   completeVorakAnimation,
   INITIAL_VORAK_STATE,
@@ -12,7 +12,7 @@ import {
   transitionVorakAnimation,
   VORAK_ANIMATIONS,
   type VorakAnimationId,
-} from "@/lib/vorak/types";
+} from "@vorak/types";
 
 function makeMockMaterials(): VorakMaterials {
   const mat = () => new THREE.MeshStandardMaterial();

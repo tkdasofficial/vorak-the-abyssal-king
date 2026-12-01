@@ -14,37 +14,40 @@ export interface VorakMaterials {
   dispose: () => void;
 }
 
-function createForgedTexture(): THREE.CanvasTexture {
+/**
+ * DOM-free 64x64 procedural forged-metal bump DataTexture.
+ * Works identically on WebGL, React Native / Expo GL (Android & iOS), and headless engines.
+ */
+function createForgedDataTexture(): THREE.DataTexture {
   const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#808080";
-    ctx.fillRect(0, 0, size, size);
-    for (let y = 0; y < size; y += 4) {
-      for (let x = 0; x < size; x += 4) {
-        const hash = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-        const n = hash - Math.floor(hash);
-        const shade = Math.floor(110 + n * 38);
-        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
-        ctx.fillRect(x, y, 4, 4);
-      }
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const cellY = y & ~3;
+    const isBorderY = y < 2 || y >= size - 2;
+    for (let x = 0; x < size; x++) {
+      const cellX = x & ~3;
+      const isBorder = isBorderY || x < 2 || x >= size - 2;
+      const hash = Math.sin(cellX * 12.9898 + cellY * 78.233) * 43758.5453;
+      const n = hash - Math.floor(hash);
+      const base = Math.floor(110 + n * 38);
+      const shade = isBorder ? Math.floor(base * 0.55) : base;
+      const idx = (y * size + x) * 4;
+      data[idx] = shade;
+      data[idx + 1] = shade;
+      data[idx + 2] = shade;
+      data[idx + 3] = 255;
     }
-    ctx.strokeStyle = "rgba(35,35,35,0.45)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, size - 2, size - 2);
   }
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
   texture.needsUpdate = true;
   return texture;
 }
 
 export function createVorakMaterials(): VorakMaterials {
-  const forgedMap = createForgedTexture();
+  const forgedMap = createForgedDataTexture();
 
   const obsidian = new THREE.MeshStandardMaterial({
     color: 0x1b1b21,

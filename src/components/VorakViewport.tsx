@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { createAnimationRuntime, stepVorakAnimation } from "@/lib/vorak/animateVorak";
-import { buildVorakRig } from "@/lib/vorak/buildVorakRig";
-import { createVorakMaterials } from "@/lib/vorak/materials";
-import type { CameraViewMode, VorakAnimationId } from "@/lib/vorak/types";
-import { createVorakVfx } from "@/lib/vorak/vfx";
+import { createAnimationRuntime, stepVorakAnimation } from "@vorak/animateVorak";
+import { buildVorakRig } from "@vorak/buildVorakRig";
+import { createVorakMaterials } from "@vorak/materials";
+import type { CameraViewMode, VorakAnimationId } from "@vorak/types";
+import { createVorakVfx } from "@vorak/vfx";
 
 interface VorakViewportProps {
   animation: VorakAnimationId;

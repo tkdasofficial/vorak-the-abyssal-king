@@ -60,7 +60,7 @@ export function getAnimationMeta(id: VorakAnimationId): VorakAnimationMeta {
 
 /**
  * Transitions Vorak to a requested animation.
- * Per design spec: once defeated (Death), Vorak never returns to idle or combat animations.
+ * Once defeated (Death), Vorak never returns to idle or combat animations.
  */
 export function transitionVorakAnimation(
   state: VorakState,

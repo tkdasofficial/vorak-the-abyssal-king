@@ -56,7 +56,6 @@ export function createVorakVfx(): VorakVfx {
   const particles: BurstParticle[] = [];
   const embers: AmbientEmber[] = [];
 
-  // Limited dark-red ambient embers (12 particles total for lightweight mobile performance)
   for (let i = 0; i < 12; i++) {
     const mesh = new THREE.Mesh(emberGeo, emberMat);
     const angle = (i / 12) * Math.PI * 2;
