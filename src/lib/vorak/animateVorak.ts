@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { VorakRig } from "./buildVorakRig";
 import type { VorakMaterials } from "./materials";
-import { solveLeftArmTwoHandIK } from "./twoHandIk";
+import { solveArmToGripIK } from "./twoHandIk";
 import { getAnimationMeta, type VorakAnimationId } from "./types";
 import type { VorakVfx } from "./vfx";
 
@@ -25,7 +25,14 @@ interface Pose {
   rHandRx: number;
   weaponMountRy: number;
   weaponMountRz: number;
-  twoHandGrip: number;
+  useCenterWeapon: boolean;
+  centerX: number;
+  centerY: number;
+  centerZ: number;
+  centerRx: number;
+  centerRy: number;
+  centerRz: number;
+  centerSpinY: number;
   lThighRx: number;
   lShinRx: number;
   rThighRx: number;
@@ -56,7 +63,14 @@ const BASE_POSE: Pose = {
   rHandRx: 0.18,
   weaponMountRy: 0,
   weaponMountRz: 0,
-  twoHandGrip: 0,
+  useCenterWeapon: false,
+  centerX: 0,
+  centerY: 1.32,
+  centerZ: 0.95,
+  centerRx: 0.35,
+  centerRy: 0,
+  centerRz: 0,
+  centerSpinY: 0,
   lThighRx: -0.06,
   lShinRx: 0.12,
   rThighRx: 0.06,
@@ -89,7 +103,8 @@ export function createAnimationRuntime(initial: VorakAnimationId): AnimationRunt
   };
 }
 
-const _gripWorldPos = new THREE.Vector3();
+const _leftGripPos = new THREE.Vector3();
+const _rightGripPos = new THREE.Vector3();
 const _strikeWorldPos = new THREE.Vector3();
 
 function lerpNum(a: number, b: number, t: number): number {
@@ -220,116 +235,102 @@ export function stepVorakAnimation(
     }
 
     case "basicAttack": {
-      // Two-handed overhead Hammer Strike:
-      // Windup (0..0.34) -> Snappy strike to floor (0.34..0.48) -> Grounded impact hold (0.48..0.68) -> Recovery (0.68..1)
-      pose.twoHandGrip = 1;
-      pose.weaponMountRz = -0.38;
+      // Central-axis two-handed overhead Hammer Strike (pure X = 0 body flow):
+      pose.useCenterWeapon = p < 0.92;
+      pose.centerX = 0;
       if (p < 0.34) {
         const k = smooth(p / 0.34);
-        pose.torsoRx = lerpNum(0.04, -0.24, k);
-        pose.torsoRy = lerpNum(0, -0.16, k);
-        pose.rArmRx = lerpNum(0.06, -2.25, k);
-        pose.rArmRz = lerpNum(0.12, -0.44, k);
-        pose.rForeRx = lerpNum(-0.24, -0.56, k);
-        pose.rHandRx = lerpNum(0.18, -0.24, k);
+        pose.pelvisY = lerpNum(2.42, 2.52, k);
+        pose.torsoRx = lerpNum(0.04, -0.26, k);
+        pose.centerY = lerpNum(1.25, 2.1, k);
+        pose.centerZ = lerpNum(1.05, 0.72, k);
+        pose.centerRx = lerpNum(0.4, -0.52, k);
         pose.coreIntensity = lerpNum(2.1, 3.8, k) * phaseBoost;
       } else if (p < 0.48) {
         const k = smooth((p - 0.34) / 0.14);
-        pose.pelvisY = lerpNum(2.42, 2.18, k);
-        pose.torsoRx = lerpNum(-0.24, 0.48, k);
-        pose.torsoRy = lerpNum(-0.16, 0.08, k);
-        pose.rArmRx = lerpNum(-2.25, -0.06, k);
-        pose.rArmRz = lerpNum(-0.44, -0.46, k);
-        pose.rForeRx = lerpNum(-0.56, -0.08, k);
-        pose.rHandRx = lerpNum(-0.24, 0.14, k);
-        pose.lThighRx = lerpNum(-0.06, -0.38, k);
-        pose.lShinRx = lerpNum(0.12, 0.68, k);
+        pose.pelvisY = lerpNum(2.52, 2.02, k);
+        pose.torsoRx = lerpNum(-0.26, 0.46, k);
+        pose.centerY = lerpNum(2.1, 0.72, k);
+        pose.centerZ = lerpNum(0.72, 1.26, k);
+        pose.centerRx = lerpNum(-0.52, 1.54, k);
+        pose.lThighRx = lerpNum(-0.06, -0.42, k);
+        pose.lShinRx = lerpNum(0.12, 0.74, k);
         pose.rThighRx = lerpNum(0.06, -0.24, k);
-        pose.rShinRx = lerpNum(0.08, 0.52, k);
+        pose.rShinRx = lerpNum(0.08, 0.56, k);
         pose.coreIntensity = 4.2 * phaseBoost;
-      } else if (p < 0.68) {
-        // Planted ground-impact hold so the strike visibly hits and stays grounded
-        pose.pelvisY = 2.18;
-        pose.torsoRx = 0.44;
-        pose.torsoRy = 0.08;
-        pose.rArmRx = -0.06;
-        pose.rArmRz = -0.46;
-        pose.rForeRx = -0.08;
-        pose.rHandRx = 0.14;
-        pose.lThighRx = -0.38;
-        pose.lShinRx = 0.68;
+      } else if (p < 0.7) {
+        // Planted dead-center ground-impact hold
+        pose.pelvisY = 2.02;
+        pose.torsoRx = 0.46;
+        pose.centerY = 0.72;
+        pose.centerZ = 1.26;
+        pose.centerRx = 1.54;
+        pose.lThighRx = -0.42;
+        pose.lShinRx = 0.74;
         pose.rThighRx = -0.24;
-        pose.rShinRx = 0.52;
+        pose.rShinRx = 0.56;
         pose.coreIntensity = 4.4 * phaseBoost;
         if (p > 0.49) {
           fireOnce(rt, "basic_hit", () => {
             rig.root.updateMatrixWorld(true);
             rig.strikeFaceAnchor.getWorldPosition(_strikeWorldPos);
-            vfx.spawnShockwave(_strikeWorldPos.x, _strikeWorldPos.z, 3.0, 0.55);
-            vfx.spawnImpactBurst(_strikeWorldPos.x, 0.08, _strikeWorldPos.z, 14, 0xe61c2c, 2.8);
+            vfx.spawnShockwave(0, _strikeWorldPos.z, 3.2, 0.55);
+            vfx.spawnImpactBurst(0, 0.08, _strikeWorldPos.z, 16, 0xe61c2c, 2.9);
           });
         }
       } else {
-        const k = smooth((p - 0.68) / 0.32);
-        pose.pelvisY = lerpNum(2.18, 2.42, k);
-        pose.torsoRx = lerpNum(0.44, 0.04, k);
-        pose.torsoRy = lerpNum(0.08, 0, k);
-        pose.rArmRx = lerpNum(-0.06, 0.06, k);
-        pose.rArmRz = lerpNum(-0.46, 0.12, k);
-        pose.rForeRx = lerpNum(-0.08, -0.24, k);
-        pose.rHandRx = lerpNum(0.14, 0.18, k);
-        pose.lThighRx = lerpNum(-0.38, -0.06, k);
-        pose.lShinRx = lerpNum(0.68, 0.12, k);
+        const k = smooth((p - 0.7) / 0.3);
+        pose.pelvisY = lerpNum(2.02, 2.42, k);
+        pose.torsoRx = lerpNum(0.46, 0.04, k);
+        pose.centerY = lerpNum(0.72, 1.32, k);
+        pose.centerZ = lerpNum(1.26, 0.95, k);
+        pose.centerRx = lerpNum(1.54, 0.35, k);
+        pose.lThighRx = lerpNum(-0.42, -0.06, k);
+        pose.lShinRx = lerpNum(0.74, 0.12, k);
         pose.rThighRx = lerpNum(-0.24, 0.06, k);
-        pose.rShinRx = lerpNum(0.52, 0.08, k);
-        pose.twoHandGrip = 1 - k;
+        pose.rShinRx = lerpNum(0.56, 0.08, k);
       }
       break;
     }
 
     case "groundSlam": {
-      // Two-handed Heavy Ground Slam:
-      // Raise high (0..0.32) -> Anticipation hold (0.32..0.46) -> Slam to floor (0.46..0.58) -> Ground hold (0.58..0.76) -> Recover
-      pose.twoHandGrip = 1;
-      pose.weaponMountRz = -0.42;
+      // Central-axis Heavy Ground Slam (pure X = 0 body flow):
+      pose.useCenterWeapon = p < 0.94;
+      pose.centerX = 0;
       if (p < 0.32) {
         const k = smooth(p / 0.32);
-        pose.pelvisY = lerpNum(2.42, 2.6, k);
-        pose.torsoRx = lerpNum(0.04, -0.32, k);
-        pose.rArmRx = lerpNum(0.06, -2.45, k);
-        pose.rArmRz = lerpNum(0.12, -0.46, k);
-        pose.rForeRx = lerpNum(-0.24, -0.55, k);
-        pose.rHandRx = lerpNum(0.18, -0.28, k);
+        pose.pelvisY = lerpNum(2.42, 2.62, k);
+        pose.torsoRx = lerpNum(0.04, -0.34, k);
+        pose.centerY = lerpNum(1.25, 2.28, k);
+        pose.centerZ = lerpNum(1.0, 0.56, k);
+        pose.centerRx = lerpNum(0.35, -0.78, k);
         pose.coreIntensity = lerpNum(2.2, 4.6, k) * phaseBoost;
       } else if (p < 0.46) {
-        pose.pelvisY = 2.6 + Math.sin(t * 32) * 0.02;
-        pose.torsoRx = -0.32;
-        pose.rArmRx = -2.45;
-        pose.rArmRz = -0.46;
-        pose.rForeRx = -0.55;
-        pose.rHandRx = -0.28;
+        pose.pelvisY = 2.62 + Math.sin(t * 32) * 0.025;
+        pose.torsoRx = -0.34;
+        pose.centerY = 2.28;
+        pose.centerZ = 0.56;
+        pose.centerRx = -0.78 + Math.sin(t * 28) * 0.03;
         pose.coreIntensity = 5.0 * phaseBoost;
       } else if (p < 0.58) {
         const k = smooth((p - 0.46) / 0.12);
-        pose.pelvisY = lerpNum(2.6, 2.16, k);
-        pose.torsoRx = lerpNum(-0.32, 0.46, k);
-        pose.rArmRx = lerpNum(-2.45, -0.06, k);
-        pose.rArmRz = lerpNum(-0.46, -0.48, k);
-        pose.rForeRx = lerpNum(-0.55, -0.08, k);
-        pose.rHandRx = lerpNum(-0.28, 0.14, k);
+        pose.pelvisY = lerpNum(2.62, 1.94, k);
+        pose.torsoRx = lerpNum(-0.34, 0.52, k);
+        pose.centerY = lerpNum(2.28, 0.68, k);
+        pose.centerZ = lerpNum(0.56, 1.28, k);
+        pose.centerRx = lerpNum(-0.78, 1.52, k);
         pose.lThighRx = -0.5 * k;
         pose.lShinRx = 0.86 * k;
         pose.rThighRx = -0.34 * k;
         pose.rShinRx = 0.7 * k;
         pose.coreIntensity = 5.5 * phaseBoost;
-      } else if (p < 0.76) {
+      } else if (p < 0.78) {
         // Grounded slam hold while shockwave erupts across the floor
-        pose.pelvisY = 2.16;
-        pose.torsoRx = 0.46;
-        pose.rArmRx = -0.06;
-        pose.rArmRz = -0.48;
-        pose.rForeRx = -0.08;
-        pose.rHandRx = 0.14;
+        pose.pelvisY = 1.94;
+        pose.torsoRx = 0.52;
+        pose.centerY = 0.68;
+        pose.centerZ = 1.28;
+        pose.centerRx = 1.52;
         pose.lThighRx = -0.5;
         pose.lShinRx = 0.86;
         pose.rThighRx = -0.34;
@@ -339,60 +340,55 @@ export function stepVorakAnimation(
           fireOnce(rt, "slam_impact", () => {
             rig.root.updateMatrixWorld(true);
             rig.strikeFaceAnchor.getWorldPosition(_strikeWorldPos);
-            vfx.spawnShockwave(_strikeWorldPos.x, _strikeWorldPos.z, 6.4, 0.85);
-            vfx.spawnImpactBurst(_strikeWorldPos.x, 0.08, _strikeWorldPos.z, 24, 0xff1e2d, 4.4);
+            vfx.spawnShockwave(0, _strikeWorldPos.z, 6.5, 0.85);
+            vfx.spawnImpactBurst(0, 0.08, _strikeWorldPos.z, 26, 0xff1e2d, 4.5);
           });
         }
       } else {
-        const k = smooth((p - 0.76) / 0.24);
-        pose.pelvisY = lerpNum(2.16, 2.42, k);
-        pose.torsoRx = lerpNum(0.46, 0.04, k);
-        pose.rArmRx = lerpNum(-0.06, 0.06, k);
-        pose.rArmRz = lerpNum(-0.48, 0.12, k);
-        pose.rForeRx = lerpNum(-0.08, -0.24, k);
-        pose.rHandRx = lerpNum(0.14, 0.18, k);
+        const k = smooth((p - 0.78) / 0.22);
+        pose.pelvisY = lerpNum(1.94, 2.42, k);
+        pose.torsoRx = lerpNum(0.52, 0.04, k);
+        pose.centerY = lerpNum(0.68, 1.32, k);
+        pose.centerZ = lerpNum(1.28, 0.95, k);
+        pose.centerRx = lerpNum(1.52, 0.35, k);
         pose.lThighRx = lerpNum(-0.5, -0.06, k);
         pose.lShinRx = lerpNum(0.86, 0.12, k);
         pose.rThighRx = lerpNum(-0.34, 0.06, k);
         pose.rShinRx = lerpNum(0.7, 0.08, k);
-        pose.twoHandGrip = 1 - k;
       }
       break;
     }
 
     case "horizontalSweep": {
-      // Two-handed wide horizontal hammer sweep
-      pose.twoHandGrip = 1;
-      pose.weaponMountRy = Math.PI / 2;
-      pose.weaponMountRz = -0.45;
-      if (p < 0.34) {
-        const k = smooth(p / 0.34);
-        pose.torsoRy = lerpNum(0, -1.05, k);
-        pose.rArmRx = lerpNum(0.06, -1.05, k);
-        pose.rArmRz = lerpNum(0.12, -0.36, k);
-        pose.rForeRx = lerpNum(-0.24, -0.46, k);
-        pose.rHandRx = lerpNum(0.18, -0.38, k);
+      // Symmetrical central-pivot wide horizontal cleave (right -> center -> left)
+      pose.useCenterWeapon = p < 0.92;
+      pose.centerY = 1.05;
+      pose.centerZ = 1.18;
+      pose.centerRx = 1.48;
+      pose.centerSpinY = Math.PI / 2;
+      if (p < 0.32) {
+        const k = smooth(p / 0.32);
+        pose.pelvisY = lerpNum(2.42, 2.28, k);
+        pose.torsoRy = lerpNum(0, -0.88, k);
+        pose.torsoRx = lerpNum(0.04, 0.16, k);
+        pose.centerRz = lerpNum(0, -0.95, k);
         pose.coreIntensity = 3.8 * phaseBoost;
       } else if (p < 0.62) {
-        const k = smooth((p - 0.34) / 0.28);
-        pose.torsoRy = lerpNum(-1.05, 1.15, k);
-        pose.torsoRx = 0.18;
-        pose.rArmRx = -1.05;
-        pose.rArmRz = lerpNum(-0.36, -0.68, k);
-        pose.rForeRx = -0.45;
-        pose.rHandRx = -0.38;
+        const k = smooth((p - 0.32) / 0.3);
+        pose.pelvisY = 2.28;
+        pose.torsoRy = lerpNum(-0.88, 0.92, k);
+        pose.torsoRx = 0.22;
+        pose.centerRz = lerpNum(-0.95, 1.05, k);
         pose.coreIntensity = 4.5 * phaseBoost;
-        if (p > 0.48) {
-          fireOnce(rt, "sweep_arc", () => vfx.spawnImpactBurst(0, 1.8, 2.3, 12, 0xe61c2c, 3.0));
+        if (p > 0.46) {
+          fireOnce(rt, "sweep_arc", () => vfx.spawnImpactBurst(0, 1.8, 2.5, 14, 0xe61c2c, 3.2));
         }
       } else {
         const k = smooth((p - 0.62) / 0.38);
-        pose.torsoRy = lerpNum(1.15, 0, k);
-        pose.rArmRx = lerpNum(-1.05, 0.06, k);
-        pose.rArmRz = lerpNum(-0.68, 0.12, k);
-        pose.rForeRx = lerpNum(-0.45, -0.24, k);
-        pose.rHandRx = lerpNum(-0.38, 0.18, k);
-        pose.twoHandGrip = 1 - k;
+        pose.pelvisY = lerpNum(2.28, 2.42, k);
+        pose.torsoRy = lerpNum(0.92, 0, k);
+        pose.torsoRx = lerpNum(0.22, 0.04, k);
+        pose.centerRz = lerpNum(1.05, 0, k);
       }
       break;
     }
@@ -430,14 +426,14 @@ export function stepVorakAnimation(
       const guardIn = smooth(p / 0.22);
       const guardOut = smooth((p - 0.78) / 0.22);
       const hold = guardIn * (1 - guardOut);
-      pose.twoHandGrip = hold;
-      pose.weaponMountRz = -0.58 * hold;
+      pose.useCenterWeapon = hold > 0.08;
+      pose.centerX = 0;
+      pose.centerY = 1.06;
+      pose.centerZ = 1.12;
+      pose.centerRx = 0.24;
+      pose.centerRz = 0.88 * hold;
       pose.pelvisY = 2.42 - 0.16 * hold;
       pose.torsoRx = 0.16 * hold;
-      pose.rArmRx = lerpNum(0.06, -1.24, hold);
-      pose.rArmRz = lerpNum(0.12, -0.46, hold);
-      pose.rForeRx = lerpNum(-0.24, -0.92, hold);
-      pose.rHandRx = lerpNum(0.18, 0.72, hold);
       if (p > 0.42) {
         fireOnce(rt, "defend_spark_1", () => vfx.spawnImpactBurst(0.1, 2.9, 1.2, 9, 0xd8d0cc, 2.2));
       }
@@ -562,16 +558,45 @@ export function stepVorakAnimation(
   rig.weaponMount.rotation.y = lerpNum(rig.weaponMount.rotation.y, pose.weaponMountRy, damp);
   rig.weaponMount.rotation.z = lerpNum(rig.weaponMount.rotation.z, pose.weaponMountRz, damp);
 
-  // Two-handed grip IK: lock left hand onto the warhammer's lower shaft during two-handed attacks
-  rt.twoHandBlend = lerpNum(rt.twoHandBlend, rig.weaponDetached ? 0 : pose.twoHandGrip, damp);
+  // Central body-axis two-handed weapon rig + symmetric Dual-Arm IK
+  if (!rig.weaponDetached) {
+    if (pose.useCenterWeapon) {
+      rig.attachWeaponToCenter();
+      rig.centerWeaponPivot.position.set(
+        lerpNum(rig.centerWeaponPivot.position.x, pose.centerX, damp),
+        lerpNum(rig.centerWeaponPivot.position.y, pose.centerY, damp),
+        lerpNum(rig.centerWeaponPivot.position.z, pose.centerZ, damp),
+      );
+      rig.centerWeaponPivot.rotation.set(
+        lerpNum(rig.centerWeaponPivot.rotation.x, pose.centerRx, damp),
+        lerpNum(rig.centerWeaponPivot.rotation.y, pose.centerRy, damp),
+        lerpNum(rig.centerWeaponPivot.rotation.z, pose.centerRz, damp),
+      );
+      rig.warhammer.rotation.y = lerpNum(rig.warhammer.rotation.y, pose.centerSpinY, damp);
+    } else if (rig.weaponInCenter) {
+      rig.attachWeaponToHand();
+    }
+  }
+
+  rt.twoHandBlend = lerpNum(rt.twoHandBlend, pose.useCenterWeapon && !rig.weaponDetached ? 1 : 0, damp);
   if (rt.twoHandBlend > 0.01 && !rig.weaponDetached) {
     rig.root.updateMatrixWorld(true);
-    rig.leftGripAnchor.getWorldPosition(_gripWorldPos);
-    solveLeftArmTwoHandIK(
+    rig.leftGripAnchor.getWorldPosition(_leftGripPos);
+    rig.rightGripAnchor.getWorldPosition(_rightGripPos);
+    solveArmToGripIK(
+      -1,
       rig.leftShoulder,
       rig.leftUpperArm,
       rig.leftForearm,
-      _gripWorldPos,
+      _leftGripPos,
+      rt.twoHandBlend,
+    );
+    solveArmToGripIK(
+      1,
+      rig.rightShoulder,
+      rig.rightUpperArm,
+      rig.rightForearm,
+      _rightGripPos,
       rt.twoHandBlend,
     );
   }

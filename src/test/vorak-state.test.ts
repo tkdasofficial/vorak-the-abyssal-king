@@ -31,7 +31,10 @@ function makeMockMaterials(): VorakMaterials {
   };
 }
 
-function measureMinHammerGroundY(anim: VorakAnimationId, duration: number): number {
+function measureHammerStrike(anim: VorakAnimationId, duration: number): {
+  minY: number;
+  impactX: number;
+} {
   const mats = makeMockMaterials();
   const rig = buildVorakRig(mats);
   const vfx: VorakVfx = {
@@ -44,14 +47,18 @@ function measureMinHammerGroundY(anim: VorakAnimationId, duration: number): numb
   const rt = createAnimationRuntime(anim);
   const pos = new THREE.Vector3();
   let minY = Infinity;
+  let impactX = 0;
   const dt = 1 / 60;
   for (let t = 0; t < duration; t += dt) {
     stepVorakAnimation(rig, mats, vfx, rt, dt, () => {});
     rig.root.updateMatrixWorld(true);
     rig.strikeFaceAnchor.getWorldPosition(pos);
-    if (pos.y < minY) minY = pos.y;
+    if (pos.y < minY) {
+      minY = pos.y;
+      impactX = pos.x;
+    }
   }
-  return minY;
+  return { minY, impactX };
 }
 
 describe("VORAK animation state rules", () => {
@@ -123,12 +130,14 @@ describe("VORAK animation state rules", () => {
     expect(actual.distanceTo(target)).toBeLessThan(0.05);
   });
 
-  it("strikes the ground with the hammer face during Hammer Strike and Ground Slam", () => {
-    const strikeMinY = measureMinHammerGroundY("basicAttack", 1.25);
-    const slamMinY = measureMinHammerGroundY("groundSlam", 1.85);
-    expect(strikeMinY).toBeLessThanOrEqual(0.15);
-    expect(strikeMinY).toBeGreaterThanOrEqual(-0.35);
-    expect(slamMinY).toBeLessThanOrEqual(0.15);
-    expect(slamMinY).toBeGreaterThanOrEqual(-0.35);
+  it("performs Hammer Strike and Ground Slam along the central body axis (X ≈ 0) and hits the ground", () => {
+    const strike = measureHammerStrike("basicAttack", 1.25);
+    const slam = measureHammerStrike("groundSlam", 1.85);
+    expect(Math.abs(strike.impactX)).toBeLessThan(0.15);
+    expect(Math.abs(slam.impactX)).toBeLessThan(0.15);
+    expect(strike.minY).toBeLessThanOrEqual(0.15);
+    expect(strike.minY).toBeGreaterThanOrEqual(-0.3);
+    expect(slam.minY).toBeLessThanOrEqual(0.15);
+    expect(slam.minY).toBeGreaterThanOrEqual(-0.3);
   });
 });

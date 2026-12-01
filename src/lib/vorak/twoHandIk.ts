@@ -14,18 +14,19 @@ const _ikQuat = new THREE.Quaternion();
 const _fkQuat = new THREE.Quaternion();
 
 /**
- * Analytic 2-bone IK for Vorak's left arm so the left hand locks directly onto
- * the lower grip of the two-handed Abyssal Warhammer during two-handed attacks.
+ * Symmetric analytic 2-bone IK for Vorak's left (-1) or right (+1) arm so both hands
+ * lock directly onto the Abyssal Warhammer shaft grips during two-handed central attacks.
  *
  * Rest pose conventions:
  * - upperArm points along -Y (length L1 = 0.90)
  * - forearm points along -Y (length L2 = 1.34 to palm grip)
  * - negative forearm.rotation.x bends the forearm forward (+Z in upperArm space)
  */
-export function solveLeftArmTwoHandIK(
-  leftShoulder: THREE.Object3D,
-  leftUpperArm: THREE.Object3D,
-  leftForearm: THREE.Object3D,
+export function solveArmToGripIK(
+  side: -1 | 1,
+  shoulder: THREE.Object3D,
+  upperArm: THREE.Object3D,
+  forearm: THREE.Object3D,
   targetWorldPos: THREE.Vector3,
   weight: number,
 ): void {
@@ -34,10 +35,10 @@ export function solveLeftArmTwoHandIK(
   const L1 = 0.9;
   const L2 = 1.34;
 
-  leftShoulder.updateMatrixWorld(true);
+  shoulder.updateMatrixWorld(true);
   _targetLocal.copy(targetWorldPos);
-  leftShoulder.worldToLocal(_targetLocal);
-  _targetLocal.sub(leftUpperArm.position);
+  shoulder.worldToLocal(_targetLocal);
+  _targetLocal.sub(upperArm.position);
 
   const rawDist = _targetLocal.length();
   if (rawDist < 0.001) return;
@@ -54,12 +55,12 @@ export function solveLeftArmTwoHandIK(
   const alpha = Math.acos(cosAlpha);
   const bendAngle = Math.PI - Math.acos(cosBeta); // 0 = straight, >0 = bent
 
-  // Pole vector biases the elbow slightly outward-left and back/down
-  _pole.set(-0.92, -0.25, -0.28).normalize();
+  // Pole vector biases each elbow outward (left = -X, right = +X) and slightly back/down
+  _pole.set(side * 0.92, -0.25, -0.32).normalize();
   // Project pole perpendicular to target direction
   _elbowDir.copy(_pole).addScaledVector(_dir, -_pole.dot(_dir));
   if (_elbowDir.lengthSq() < 1e-4) {
-    _elbowDir.set(-1, 0, 0);
+    _elbowDir.set(side, 0, 0);
   } else {
     _elbowDir.normalize();
   }
@@ -90,10 +91,21 @@ export function solveLeftArmTwoHandIK(
   _rotMat.makeBasis(_bendAxis, _yAxis, _zAxis);
   _ikQuat.setFromRotationMatrix(_rotMat);
 
-  _fkQuat.copy(leftUpperArm.quaternion);
-  leftUpperArm.quaternion.copy(_fkQuat).slerp(_ikQuat, Math.max(0, Math.min(1, weight)));
+  const w = Math.max(0, Math.min(1, weight));
+  _fkQuat.copy(upperArm.quaternion);
+  upperArm.quaternion.copy(_fkQuat).slerp(_ikQuat, w);
 
-  const fkForeX = leftForearm.rotation.x;
+  const fkForeX = forearm.rotation.x;
   const ikForeX = -bendAngle;
-  leftForearm.rotation.x = fkForeX + (ikForeX - fkForeX) * Math.max(0, Math.min(1, weight));
+  forearm.rotation.x = fkForeX + (ikForeX - fkForeX) * w;
+}
+
+export function solveLeftArmTwoHandIK(
+  leftShoulder: THREE.Object3D,
+  leftUpperArm: THREE.Object3D,
+  leftForearm: THREE.Object3D,
+  targetWorldPos: THREE.Vector3,
+  weight: number,
+): void {
+  solveArmToGripIK(-1, leftShoulder, leftUpperArm, leftForearm, targetWorldPos, weight);
 }

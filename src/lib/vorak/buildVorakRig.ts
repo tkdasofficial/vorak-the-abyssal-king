@@ -23,7 +23,9 @@ export interface VorakRig {
   rightForearm: THREE.Group;
   rightHand: THREE.Group;
   weaponMount: THREE.Group;
+  centerWeaponPivot: THREE.Group;
   warhammer: THREE.Group;
+  rightGripAnchor: THREE.Object3D;
   leftGripAnchor: THREE.Object3D;
   strikeFaceAnchor: THREE.Object3D;
   leftThigh: THREE.Group;
@@ -36,8 +38,10 @@ export interface VorakRig {
   coreLight: THREE.PointLight;
   hammerLight: THREE.PointLight;
   weaponDetached: boolean;
+  weaponInCenter: boolean;
   weaponDropVelocity: THREE.Vector3;
   attachWeaponToHand: () => void;
+  attachWeaponToCenter: () => void;
   detachWeaponToRoot: () => void;
 }
 
@@ -259,8 +263,14 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
   weaponMount.rotation.set(Math.PI * 0.48, 0, 0);
   rightArm.hand.add(weaponMount);
 
+  // Central body-axis weapon pivot for symmetrical two-handed attacks (X = 0 flow)
+  const centerWeaponPivot = new THREE.Group();
+  centerWeaponPivot.position.set(0, 1.32, 0.85);
+  torso.add(centerWeaponPivot);
+
   const warhammer = buildWarhammer(mats);
   weaponMount.add(warhammer);
+  const rightGripAnchor = warhammer.getObjectByName("rightGripAnchor") ?? warhammer;
   const leftGripAnchor = warhammer.getObjectByName("leftGripAnchor") ?? warhammer;
   const strikeFaceAnchor = warhammer.getObjectByName("strikeFaceAnchor") ?? warhammer;
 
@@ -288,7 +298,9 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
     rightForearm: rightArm.forearm,
     rightHand: rightArm.hand,
     weaponMount,
+    centerWeaponPivot,
     warhammer,
+    rightGripAnchor,
     leftGripAnchor,
     strikeFaceAnchor,
     leftThigh: leftLeg.thigh,
@@ -301,16 +313,28 @@ export function buildVorakRig(mats: VorakMaterials): VorakRig {
     coreLight,
     hammerLight,
     weaponDetached: false,
+    weaponInCenter: false,
     weaponDropVelocity: new THREE.Vector3(),
     attachWeaponToHand() {
       rig.weaponDetached = false;
+      rig.weaponInCenter = false;
       weaponMount.add(warhammer);
       warhammer.position.set(0, 0, 0);
       warhammer.rotation.set(0, 0, 0);
     },
+    attachWeaponToCenter() {
+      if (rig.weaponDetached) return;
+      if (!rig.weaponInCenter) {
+        rig.weaponInCenter = true;
+        centerWeaponPivot.add(warhammer);
+        warhammer.position.set(0, 0, 0);
+        warhammer.rotation.set(0, 0, 0);
+      }
+    },
     detachWeaponToRoot() {
       if (rig.weaponDetached) return;
       rig.weaponDetached = true;
+      rig.weaponInCenter = false;
       root.attach(warhammer);
       rig.weaponDropVelocity.set(1.1, 0.8, 0.9);
     },

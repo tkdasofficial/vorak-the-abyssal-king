@@ -95,10 +95,15 @@ export function buildWarhammer(mats: VorakMaterials): THREE.Group {
   addBox(hammer, 0.04, 2.5, 0.18, mats.crimsonVein, 0, 0.75, 0);
   addBox(hammer, 0.18, 2.5, 0.04, mats.crimsonVein, 0, 0.75, 0);
 
-  // Secondary hand grip anchor on the lower shaft for two-handed attacks
+  // Two-handed grip anchors along the shaft (right hand upper, left hand lower)
+  const rightGripAnchor = new THREE.Object3D();
+  rightGripAnchor.name = "rightGripAnchor";
+  rightGripAnchor.position.set(0, 0.24, 0);
+  hammer.add(rightGripAnchor);
+
   const leftGripAnchor = new THREE.Object3D();
   leftGripAnchor.name = "leftGripAnchor";
-  leftGripAnchor.position.set(0, -0.78, 0);
+  leftGripAnchor.position.set(0, -0.64, 0);
   hammer.add(leftGripAnchor);
 
   // Oversized rectangular hammerhead (y = 2.55)
