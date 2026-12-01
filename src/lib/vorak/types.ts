@@ -47,7 +47,7 @@ export interface VorakState {
 }
 
 export const INITIAL_VORAK_STATE: VorakState = {
-  animation: "awakening",
+  animation: "idle",
   phase: 1,
   isDead: false,
   triggerId: 0,
