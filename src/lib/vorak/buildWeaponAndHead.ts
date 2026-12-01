@@ -102,8 +102,10 @@ export function buildWarhammer(mats: VorakMaterials): THREE.Group {
   hammer.add(leftGripAnchor);
 
   // Oversized rectangular hammerhead (y = 2.55)
+  // Rotated 90° around the shaft (Y) so the heavy iron striking faces align with the swing plane
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 2.55, 0);
+  headGroup.rotation.y = Math.PI / 2;
   hammer.add(headGroup);
 
   // Main obsidian hammerhead core block
@@ -130,6 +132,12 @@ export function buildWarhammer(mats: VorakMaterials): THREE.Group {
   addBox(headGroup, 1.32, 0.06, 0.98, mats.crimsonVein, 0, 0, 0);
   // Top crown crest on hammer
   addBox(headGroup, 0.28, 0.34, 0.28, mats.agedSilver, 0, 0.7, 0);
+
+  // Strike-face contact point on the leading iron striking face for ground-impact VFX & verification
+  const strikeFaceAnchor = new THREE.Object3D();
+  strikeFaceAnchor.name = "strikeFaceAnchor";
+  strikeFaceAnchor.position.set(-0.98, 0, 0);
+  headGroup.add(strikeFaceAnchor);
 
   return hammer;
 }

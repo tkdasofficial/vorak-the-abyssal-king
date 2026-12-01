@@ -1,13 +1,58 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { createAnimationRuntime, stepVorakAnimation } from "@/lib/vorak/animateVorak";
+import { buildVorakRig } from "@/lib/vorak/buildVorakRig";
+import type { VorakMaterials } from "@/lib/vorak/materials";
 import { solveLeftArmTwoHandIK } from "@/lib/vorak/twoHandIk";
+import type { VorakVfx } from "@/lib/vorak/vfx";
 import {
   completeVorakAnimation,
   INITIAL_VORAK_STATE,
   resetVorak,
   transitionVorakAnimation,
   VORAK_ANIMATIONS,
+  type VorakAnimationId,
 } from "@/lib/vorak/types";
+
+function makeMockMaterials(): VorakMaterials {
+  const mat = () => new THREE.MeshStandardMaterial();
+  return {
+    obsidian: mat(),
+    charcoal: mat(),
+    gunmetal: mat(),
+    metallicGrey: mat(),
+    mutedIron: mat(),
+    agedSilver: mat(),
+    faceplate: mat(),
+    crimsonCore: mat(),
+    crimsonEyes: mat(),
+    crimsonVein: mat(),
+    dispose: () => {},
+  };
+}
+
+function measureMinHammerGroundY(anim: VorakAnimationId, duration: number): number {
+  const mats = makeMockMaterials();
+  const rig = buildVorakRig(mats);
+  const vfx: VorakVfx = {
+    group: new THREE.Group(),
+    spawnShockwave: () => {},
+    spawnImpactBurst: () => {},
+    update: () => {},
+    dispose: () => {},
+  };
+  const rt = createAnimationRuntime(anim);
+  const pos = new THREE.Vector3();
+  let minY = Infinity;
+  const dt = 1 / 60;
+  for (let t = 0; t < duration; t += dt) {
+    stepVorakAnimation(rig, mats, vfx, rt, dt, () => {});
+    rig.root.updateMatrixWorld(true);
+    rig.strikeFaceAnchor.getWorldPosition(pos);
+    if (pos.y < minY) minY = pos.y;
+  }
+  return minY;
+}
 
 describe("VORAK animation state rules", () => {
   it("provides all 13 required boss animations A through M", () => {
@@ -76,5 +121,14 @@ describe("VORAK animation state rules", () => {
     const actual = new THREE.Vector3();
     palmGrip.getWorldPosition(actual);
     expect(actual.distanceTo(target)).toBeLessThan(0.05);
+  });
+
+  it("strikes the ground with the hammer face during Hammer Strike and Ground Slam", () => {
+    const strikeMinY = measureMinHammerGroundY("basicAttack", 1.25);
+    const slamMinY = measureMinHammerGroundY("groundSlam", 1.85);
+    expect(strikeMinY).toBeLessThanOrEqual(0.25);
+    expect(strikeMinY).toBeGreaterThanOrEqual(-0.35);
+    expect(slamMinY).toBeLessThanOrEqual(0.25);
+    expect(slamMinY).toBeGreaterThanOrEqual(-0.35);
   });
 });

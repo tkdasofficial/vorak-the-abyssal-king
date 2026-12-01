@@ -90,6 +90,7 @@ export function createAnimationRuntime(initial: VorakAnimationId): AnimationRunt
 }
 
 const _gripWorldPos = new THREE.Vector3();
+const _strikeWorldPos = new THREE.Vector3();
 
 function lerpNum(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -220,25 +221,43 @@ export function stepVorakAnimation(
         pose.rArmRx = lerpNum(-0.32, -2.15, k);
         pose.rArmRz = lerpNum(-0.14, -0.42, k);
         pose.rForeRx = lerpNum(-0.42, -0.58, k);
+        pose.rHandRx = lerpNum(0, -0.25, k);
         pose.coreIntensity = lerpNum(2.1, 3.8, k) * phaseBoost;
       } else if (p < 0.58) {
         const k = smooth((p - 0.38) / 0.2);
-        pose.torsoRx = lerpNum(-0.24, 0.38, k);
-        pose.torsoRy = lerpNum(-0.22, 0.18, k);
-        pose.rArmRx = lerpNum(-2.15, -0.18, k);
-        pose.rArmRz = lerpNum(-0.42, -0.48, k);
-        pose.rForeRx = lerpNum(-0.58, -0.22, k);
+        pose.pelvisY = lerpNum(2.42, 2.18, k);
+        pose.torsoRx = lerpNum(-0.24, 0.44, k);
+        pose.torsoRy = lerpNum(-0.22, 0.14, k);
+        pose.rArmRx = lerpNum(-2.15, 0.02, k);
+        pose.rArmRz = lerpNum(-0.42, -0.46, k);
+        pose.rForeRx = lerpNum(-0.58, -0.1, k);
+        pose.rHandRx = lerpNum(-0.25, 0.32, k);
+        pose.lThighRx = lerpNum(-0.06, -0.36, k);
+        pose.lShinRx = lerpNum(0.12, 0.64, k);
+        pose.rThighRx = lerpNum(0.06, -0.22, k);
+        pose.rShinRx = lerpNum(0.08, 0.48, k);
         pose.coreIntensity = 4.2 * phaseBoost;
         if (p > 0.52) {
-          fireOnce(rt, "basic_hit", () => vfx.spawnImpactBurst(0.5, 0.4, 2.2, 10, 0xe61c2c, 2.4));
+          fireOnce(rt, "basic_hit", () => {
+            rig.root.updateMatrixWorld(true);
+            rig.strikeFaceAnchor.getWorldPosition(_strikeWorldPos);
+            vfx.spawnShockwave(_strikeWorldPos.x, _strikeWorldPos.z, 2.8, 0.55);
+            vfx.spawnImpactBurst(_strikeWorldPos.x, 0.1, _strikeWorldPos.z, 14, 0xe61c2c, 2.8);
+          });
         }
       } else {
         const k = smooth((p - 0.58) / 0.42);
-        pose.torsoRx = lerpNum(0.38, 0.04, k);
-        pose.torsoRy = lerpNum(0.18, 0, k);
-        pose.rArmRx = lerpNum(-0.18, -0.32, k);
-        pose.rArmRz = lerpNum(-0.48, -0.14, k);
-        pose.rForeRx = lerpNum(-0.24, -0.42, k);
+        pose.pelvisY = lerpNum(2.18, 2.42, k);
+        pose.torsoRx = lerpNum(0.44, 0.04, k);
+        pose.torsoRy = lerpNum(0.14, 0, k);
+        pose.rArmRx = lerpNum(0.02, -0.32, k);
+        pose.rArmRz = lerpNum(-0.46, -0.14, k);
+        pose.rForeRx = lerpNum(-0.1, -0.42, k);
+        pose.rHandRx = lerpNum(0.32, 0, k);
+        pose.lThighRx = lerpNum(-0.36, -0.06, k);
+        pose.lShinRx = lerpNum(0.64, 0.12, k);
+        pose.rThighRx = lerpNum(-0.22, 0.06, k);
+        pose.rShinRx = lerpNum(0.48, 0.08, k);
         pose.twoHandGrip = 1 - k;
       }
       break;
@@ -255,6 +274,7 @@ export function stepVorakAnimation(
         pose.rArmRx = lerpNum(-0.32, -2.45, k);
         pose.rArmRz = lerpNum(-0.14, -0.46, k);
         pose.rForeRx = lerpNum(-0.42, -0.55, k);
+        pose.rHandRx = lerpNum(0, -0.3, k);
         pose.coreIntensity = lerpNum(2.2, 4.6, k) * phaseBoost;
       } else if (p < 0.52) {
         pose.pelvisY = 2.6 + Math.sin(t * 32) * 0.02;
@@ -262,34 +282,41 @@ export function stepVorakAnimation(
         pose.rArmRx = -2.45;
         pose.rArmRz = -0.46;
         pose.rForeRx = -0.55;
+        pose.rHandRx = -0.3;
         pose.coreIntensity = 5.0 * phaseBoost;
       } else if (p < 0.66) {
         const k = smooth((p - 0.52) / 0.14);
-        pose.pelvisY = lerpNum(2.6, 2.1, k);
-        pose.torsoRx = lerpNum(-0.32, 0.58, k);
-        pose.rArmRx = lerpNum(-2.45, -0.1, k);
+        pose.pelvisY = lerpNum(2.6, 2.16, k);
+        pose.torsoRx = lerpNum(-0.32, 0.48, k);
+        pose.rArmRx = lerpNum(-2.45, 0.04, k);
         pose.rArmRz = lerpNum(-0.46, -0.48, k);
-        pose.rForeRx = lerpNum(-0.58, -0.22, k);
-        pose.lThighRx = -0.38 * k;
-        pose.lShinRx = 0.65 * k;
-        pose.rThighRx = -0.22 * k;
-        pose.rShinRx = 0.48 * k;
+        pose.rForeRx = lerpNum(-0.55, -0.1, k);
+        pose.rHandRx = lerpNum(-0.3, 0.22, k);
+        pose.lThighRx = -0.5 * k;
+        pose.lShinRx = 0.86 * k;
+        pose.rThighRx = -0.34 * k;
+        pose.rShinRx = 0.7 * k;
         pose.coreIntensity = 5.5 * phaseBoost;
         if (p > 0.62) {
           fireOnce(rt, "slam_impact", () => {
-            vfx.spawnShockwave(0.3, 2.2, 6.2, 0.85);
-            vfx.spawnImpactBurst(0.3, 0.15, 2.2, 20, 0xff1e2d, 4.0);
+            rig.root.updateMatrixWorld(true);
+            rig.strikeFaceAnchor.getWorldPosition(_strikeWorldPos);
+            vfx.spawnShockwave(_strikeWorldPos.x, _strikeWorldPos.z, 6.4, 0.85);
+            vfx.spawnImpactBurst(_strikeWorldPos.x, 0.1, _strikeWorldPos.z, 22, 0xff1e2d, 4.2);
           });
         }
       } else {
         const k = smooth((p - 0.66) / 0.34);
-        pose.pelvisY = lerpNum(2.1, 2.42, k);
-        pose.torsoRx = lerpNum(0.58, 0.04, k);
-        pose.rArmRx = lerpNum(-0.1, -0.32, k);
+        pose.pelvisY = lerpNum(2.16, 2.42, k);
+        pose.torsoRx = lerpNum(0.48, 0.04, k);
+        pose.rArmRx = lerpNum(0.04, -0.32, k);
         pose.rArmRz = lerpNum(-0.48, -0.14, k);
-        pose.rForeRx = lerpNum(-0.22, -0.42, k);
-        pose.lThighRx = lerpNum(-0.38, -0.06, k);
-        pose.lShinRx = lerpNum(0.65, 0.12, k);
+        pose.rForeRx = lerpNum(-0.1, -0.42, k);
+        pose.rHandRx = lerpNum(0.22, 0, k);
+        pose.lThighRx = lerpNum(-0.5, -0.06, k);
+        pose.lShinRx = lerpNum(0.86, 0.12, k);
+        pose.rThighRx = lerpNum(-0.34, 0.06, k);
+        pose.rShinRx = lerpNum(0.7, 0.08, k);
         pose.twoHandGrip = 1 - k;
       }
       break;
@@ -298,6 +325,7 @@ export function stepVorakAnimation(
     case "horizontalSweep": {
       // Two-handed wide horizontal hammer sweep
       pose.twoHandGrip = 1;
+      pose.weaponMountRy = Math.PI / 2;
       pose.weaponMountRz = -0.45;
       if (p < 0.34) {
         const k = smooth(p / 0.34);
